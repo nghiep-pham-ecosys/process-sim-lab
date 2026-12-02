@@ -162,6 +162,13 @@ class BadInputTest(unittest.TestCase):
                 self.assertEqual(paths(issues), ["$.duty"])
                 self.assertIn("finite", issues[0].message)
 
+    def test_integer_too_large_for_a_float_is_an_issue(self):
+        args = example("heat_exchanger_area")
+        args["duty"] = 10**400
+        issues = validate_arguments("heat_exchanger_area", args)
+        self.assertEqual(paths(issues), ["$.duty"])
+        self.assertIn("fits in a float", issues[0].message)
+
     def test_unknown_field_is_named(self):
         args = example("cstr")
         args["volum"] = 2.0
