@@ -170,6 +170,23 @@ def _finite_or_none(value: float) -> float | None:
     return value if math.isfinite(value) else None
 
 
+def _non_finite_path(value: Any, path: str = "$") -> str | None:
+    """Path of the first NaN or infinity inside a result, or None."""
+    if isinstance(value, float):
+        return None if math.isfinite(value) else path
+    if isinstance(value, Mapping):
+        items = ((f"{path}.{k}", v) for k, v in value.items())
+    elif isinstance(value, (list, tuple)):
+        items = ((f"{path}[{i}]", v) for i, v in enumerate(value))
+    else:
+        return None
+    for sub_path, v in items:
+        found = _non_finite_path(v, sub_path)
+        if found:
+            return found
+    return None
+
+
 def _error(tool: Any, kind: str, message: str, **details: Any) -> dict[str, Any]:
     return {"ok": False, "tool": tool if isinstance(tool, str) else repr(tool),
             "error": {"type": kind, "message": message, **details}}
@@ -207,4 +224,8 @@ def run_tool(name: Any, arguments: Any) -> dict[str, Any]:
                       residual=_finite_or_none(exc.residual))
     except ValueError as exc:
         return _error(name, MODEL_ERROR, str(exc))
+    bad = _non_finite_path(result)
+    if bad:
+        return _error(name, MODEL_ERROR, f"the result is not finite at {bad}; the inputs are outside the range "
+                      "the model can compute")
     return {"ok": True, "tool": name, "result": result}

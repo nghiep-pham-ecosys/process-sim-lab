@@ -128,7 +128,11 @@ def validate(instance: Any, schema: Mapping[str, Any], path: str = "$") -> list[
         issues.append(SchemaIssue(path, f"must be one of {schema['enum']}, got {instance!r}"))
 
     if _type_name(instance) in ("integer", "number"):
-        if not math.isfinite(instance):
+        try:
+            finite = math.isfinite(instance)
+        except OverflowError:  # an int too large to convert to float
+            return [SchemaIssue(path, "must be a number that fits in a float (about 1.8e308 at most)")]
+        if not finite:
             return [SchemaIssue(path, f"must be a finite number, got {instance!r}")]
         if "minimum" in schema and instance < schema["minimum"]:
             issues.append(SchemaIssue(path, f"must be >= {schema['minimum']}, got {instance!r}"))

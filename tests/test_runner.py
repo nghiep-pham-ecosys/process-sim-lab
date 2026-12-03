@@ -97,6 +97,23 @@ class StructuredErrorTest(unittest.TestCase):
         self.assertEqual(out["error"]["known_tools"], list(TOOL_SCHEMAS))
         json.dumps(out, allow_nan=False)
 
+    def test_non_finite_result_is_a_model_error(self):
+        args = {"feed": {"flows": {"A": 10.0, "W": 50.0}, "temperature": 330.0, "pressure": 200000.0},
+                "reactant": "A", "product": "B", "rate_constant": 0.0, "volume": 1e308, "volumetric_flow": 1e-300}
+        out = run_tool("cstr", args)
+        self.assertEqual(out["ok"], False)
+        self.assertEqual(out["error"]["type"], MODEL_ERROR)
+        json.dumps(out, allow_nan=False)
+
+    def test_huge_integer_is_invalid_input(self):
+        text = ('{"feed": {"flows": {"A": 10.0, "W": 50.0}, "temperature": 330.0, "pressure": 200000.0}, '
+                '"reactant": "A", "product": "B", "rate_constant": 0.01, "volumetric_flow": 0.004, '
+                f'"volume": {"9" * 400}}}')
+        out = run_tool("cstr", text)
+        self.assertEqual(out["error"]["type"], INVALID_INPUT)
+        self.assertEqual(out["error"]["issues"][0]["path"], "$.volume")
+        json.dumps(out, allow_nan=False)
+
     def test_tool_name_that_is_not_a_string(self):
         out = run_tool(["cstr"], {})
         self.assertEqual(out["error"]["type"], UNKNOWN_TOOL)
