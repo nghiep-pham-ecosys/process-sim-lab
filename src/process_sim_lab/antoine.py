@@ -14,8 +14,10 @@ Assumptions: a pure liquid in equilibrium with its own vapour; the fit is used o
 the data it was fitted to. Outside that range the functions raise ValueError instead of extrapolating.
 
 Source of every constant set: NIST Chemistry WebBook, NIST Standard Reference Database 69, "Phase change data",
-table "Antoine Equation Parameters" for each compound (https://webbook.nist.gov/chemistry/, accessed 2026-11-17).
-All three sets below come from the row the WebBook attributes to "Williamham, Taylor, et al., 1945".
+table "Antoine Equation Parameters" for each compound (https://webbook.nist.gov/chemistry/, first copied 2026-11-17;
+every value checked again against the compound's table on 2026-12-18). All three sets below come from the row the
+WebBook attributes to "Williamham, Taylor, et al., 1945". Each set's ``source`` names its table URL and access date
+(tests/test_constants.py checks that).
 """
 
 from __future__ import annotations
@@ -23,6 +25,9 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
+# Source: NIST SP 811, Guide for the Use of the SI, ch. 5, Table 9 ("1 bar = 0.1 MPa = 100 kPa = 10^5 Pa", exact by
+# definition), https://www.nist.gov/pml/special-publication-811/nist-guide-si-chapter-5-units-outside-si
+# (accessed 2026-12-18)
 PA_PER_BAR = 1e5
 
 
@@ -77,15 +82,23 @@ class AntoineConstants:
         return temperature
 
 
-_NIST = "NIST Chemistry WebBook (SRD 69), Antoine Equation Parameters; data of Williamham, Taylor, et al., 1945"
+
+
+def _nist(cas_id: str) -> str:
+    """The source line of one WebBook Antoine row (Williamham, Taylor, et al., 1945)."""
+    return (
+        "NIST Chemistry WebBook (SRD 69), Antoine Equation Parameters; data of Williamham, Taylor, et al., 1945; "
+        f"https://webbook.nist.gov/cgi/cbook.cgi?ID={cas_id}&Mask=4&Type=ANTOINE&Plot=on (accessed 2026-12-18)"
+    )
+
 
 ANTOINE: dict[str, AntoineConstants] = {
     # NIST WebBook, benzene (CAS 71-43-2), row 287.70 to 354.07 K.
-    "benzene": AntoineConstants(a=4.01814, b=1203.835, c=-53.226, t_min=287.70, t_max=354.07, source=_NIST),
+    "benzene": AntoineConstants(a=4.01814, b=1203.835, c=-53.226, t_min=287.70, t_max=354.07, source=_nist("C71432")),
     # NIST WebBook, toluene (CAS 108-88-3), row 308.52 to 384.66 K.
-    "toluene": AntoineConstants(a=4.07827, b=1343.943, c=-53.773, t_min=308.52, t_max=384.66, source=_NIST),
+    "toluene": AntoineConstants(a=4.07827, b=1343.943, c=-53.773, t_min=308.52, t_max=384.66, source=_nist("C108883")),
     # NIST WebBook, ethylbenzene (CAS 100-41-4), row 329.74 to 410.27 K.
-    "ethylbenzene": AntoineConstants(a=4.07488, b=1419.315, c=-60.539, t_min=329.74, t_max=410.27, source=_NIST),
+    "ethylbenzene": AntoineConstants(a=4.07488, b=1419.315, c=-60.539, t_min=329.74, t_max=410.27, source=_nist("C100414")),
 }
 
 

@@ -7,6 +7,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+# Source: CODATA 2022, standard atmosphere "101 325 Pa (exact)", NIST https://physics.nist.gov/cgi-bin/cuu/Value?stdatm
+# (accessed 2026-12-18)
+STANDARD_ATMOSPHERE = 101_325.0  # Pa, the default stream pressure
+
 
 @dataclass(frozen=True)
 class Stream:
@@ -20,7 +24,7 @@ class Stream:
 
     flows: dict[str, float] = field(default_factory=dict)
     temperature: float = 298.15
-    pressure: float = 101_325.0
+    pressure: float = STANDARD_ATMOSPHERE
 
     def __post_init__(self) -> None:
         for name, value in self.flows.items():
