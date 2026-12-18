@@ -48,5 +48,6 @@ As agent tools: `antoine_vapour_pressure` and `antoine_saturation_temperature` (
 ## Source
 
 NIST Chemistry WebBook, NIST Standard Reference Database 69, "Phase change data", table "Antoine Equation Parameters"
-for each compound (accessed 2026-11-17). All three sets come from the row the WebBook attributes to Williamham,
-Taylor, et al., 1945.
+for each compound (first copied 2026-11-17; every value checked again on 2026-12-18). All three sets come from the
+row the WebBook attributes to Williamham, Taylor, et al., 1945. Each set's `source` names its table URL and access date,
+and `tests/test_constants.py` fails when a constant in the library has no source and access date next to it.

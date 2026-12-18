@@ -33,6 +33,8 @@ from dataclasses import dataclass
 
 from process_sim_lab.streams import Stream
 
+# Source: CODATA 2022 recommended value of the molar gas constant, "8.314 462 618... J mol-1 K-1 (exact)", NIST
+# https://physics.nist.gov/cgi-bin/cuu/Value?r (accessed 2026-12-18)
 GAS_CONSTANT = 8.31446261815324  # J/(mol K), N_A * k_B, exact in the SI since 2019
 
 

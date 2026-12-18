@@ -22,6 +22,8 @@ One run = one small issue = one pull request. The run never merges. A local sess
 - Branch `routine/<n>-<slug>` from `main` (slug: 2–4 lowercase words from the title).
 - Follow `docs/spec.md` §3: Python 3.12, standard library only, SI units inside, a docstring with the equations, the
   assumptions and a source for every model, a test against a hand-checked value with a stated tolerance.
+- A physical constant (a module-level UPPER_CASE float) has `# Source: <primary table>, <URL> (accessed YYYY-MM-DD)`
+  next to it, copied from the table, never from memory; `tests/test_constants.py` fails without it.
 - Tests: `python3 -m pip install -e .` then `python3 -m unittest discover -v -s tests -p 'test_*.py'`. All green
   before the PR.
 - Synthetic data only. No names of people or companies, no account ids, no secrets, no paid API.
