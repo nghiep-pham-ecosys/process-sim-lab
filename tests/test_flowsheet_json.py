@@ -190,6 +190,18 @@ class ExampleResultTest(unittest.TestCase):
         # Q = (40 * 140 + 30 * 160 + 30 * 220) * (420 - 380) = 17 000 * 40 = 680 000 W.
         self.assertAlmostEqual(r["units"]["cooler"]["sizing"]["duty"], 680000.0, places=6)
 
+    def test_column_warning_is_in_the_result_only_when_there_is_one(self):
+        self.assertNotIn("warnings", solve_flowsheet(COOLER_COLUMN).to_dict()["units"]["column"])
+        spec = json.loads(json.dumps(COOLER_COLUMN))
+        del spec["units"][1]["params"]["reflux_ratio"]
+        spec["units"][1]["params"]["reflux_factor"] = 1.001
+        out = run_tool("solve_flowsheet", spec)
+        self.assertTrue(out["ok"], out)
+        r = json.loads(dumps(out["result"]))
+        self.assertEqual(messages(check_result(r)), [])
+        self.assertIn("too close to R_min", r["units"]["column"]["warnings"][0])
+        self.assertNotIn("warnings", r["units"]["cooler"])
+
     def test_tool_result_validates(self):
         out = run_tool("solve_flowsheet", example_spec())
         self.assertTrue(out["ok"], out)

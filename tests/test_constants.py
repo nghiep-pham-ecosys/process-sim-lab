@@ -6,6 +6,8 @@ Convention, checked here:
 - A physical constant is a module-level UPPER_CASE name bound to a float literal (``GAS_CONSTANT = 8.314...``). Its
   comment, on the same line or in the comment block directly above it, holds ``Source:``, the URL of the primary
   table and ``accessed YYYY-MM-DD``. Numerical settings are not physical constants: their names end in ``TOL``.
+  Neither are the limits of the range in which a test checks a correlation: their names end in ``_CHECKED_MIN`` or
+  ``_CHECKED_MAX``, and their source is that test.
 - A data record in the library with a ``source`` attribute (for example each ``AntoineConstants`` in ``ANTOINE``)
   names the URL of its table and ``accessed YYYY-MM-DD`` in that attribute.
 """
@@ -22,7 +24,7 @@ PACKAGE = ROOT / "src" / "process_sim_lab"
 URL = re.compile(r"https?://\S+")
 ACCESSED = re.compile(r"\baccessed \d{4}-\d{2}-\d{2}\b")
 UPPER = re.compile(r"^_?[A-Z][A-Z0-9_]*$")
-EXEMPT = re.compile(r"TOL$")  # numerical tolerances, not physical constants
+EXEMPT = re.compile(r"(TOL|_CHECKED_(MIN|MAX))$")  # numerical tolerances and tested ranges, not physical constants
 
 
 def library_modules():
@@ -111,6 +113,10 @@ class DetectorTest(unittest.TestCase):
     def test_ignores_tolerances_ints_and_lower_case(self):
         text = "TOL = 1e-10\n_EQUAL_DT_REL_TOL = 1e-6\nDEFAULT_PORT = 7860\nscale = 2.5\n"
         self.assertEqual(missing_sources(text), [])
+
+    def test_ignores_the_limits_of_a_tested_range_only(self):
+        text = "X_CHECKED_MIN = 0.01\nX_CHECKED_MAX = 0.9\nT_MIN = 278.7\n"
+        self.assertEqual(missing_sources(text), ["T_MIN"])
 
 
 class ConstantSourcesTest(unittest.TestCase):

@@ -20,6 +20,10 @@ Check cases:
   (X - 1) / sqrt(X) = -0.707107, Y = 1 - exp(-0.286500) = 0.249113; its end points Y(0) = 1 and Y(1) = 0; and it stays
   within 0.025 of Eduljee's independent fit of the same chart, Y = 0.75 (1 - X^0.5668) (H. E. Eduljee, "Equations
   replace Gilliland plot", Hydrocarbon Processing 54(9), 1975), for X in [0.01, 0.9].
+- Stage-by-stage count (McCabe-Thiele) of the binary case at q = 1, done here without the unit's code: from
+  y = x_D = 0.99, step between the equilibrium curve y = 2 x / (1 + x) and the operating lines until x <= x_B = 0.01,
+  with R a multiple of the closed-form R_min = 1.94. The count is a whole number and the shortcut is not, so one stage
+  of difference is rounding; the tolerance is 2 stages where the fit is checked.
 """
 
 import math
@@ -27,7 +31,12 @@ import unittest
 
 from process_sim_lab import Stream
 from process_sim_lab.units import ShortcutColumnResult, shortcut_column
-from process_sim_lab.units.shortcut_column import fenske_minimum_stages, molokanov_y
+from process_sim_lab.units.shortcut_column import (
+    GILLILAND_X_CHECKED_MAX,
+    GILLILAND_X_CHECKED_MIN,
+    fenske_minimum_stages,
+    molokanov_y,
+)
 
 TOL = 1e-9  # closed-form binary values; the Underwood root is found to float resolution
 
@@ -61,6 +70,23 @@ def binary(q, **reflux):
         q=q,
         **(reflux or {"reflux_factor": 1.5}),
     )
+
+
+def count_stages(reflux):
+    """Equilibrium stages of the binary case at q = 1, reboiler included, counted one by one from the top."""
+    x_d, x_b, z, alpha = 0.99, 0.01, 0.5, 2.0
+    y_feed = (reflux * z + x_d) / (reflux + 1.0)  # the operating lines meet on the q-line x = z
+    y, stages = x_d, 0
+    while stages < 1000:  # below R_min the steps never pass the feed
+        x = y / (alpha - (alpha - 1.0) * y)  # the liquid in equilibrium with y leaves this stage
+        stages += 1
+        if x <= x_b:
+            return stages
+        if x > z:
+            y = (reflux * x + x_d) / (reflux + 1.0)
+        else:
+            y = x_b + (y_feed - x_b) * (x - x_b) / (z - x_b)
+    raise AssertionError(f"no finite count at R = {reflux}")
 
 
 class TextbookCaseTest(unittest.TestCase):
@@ -168,6 +194,8 @@ class GillilandTest(unittest.TestCase):
         self.assertEqual(molokanov_y(1.0), 0.0)
 
     def test_close_to_eduljee_fit(self):
+        # The warning limits are the range checked here.
+        self.assertEqual((GILLILAND_X_CHECKED_MIN, GILLILAND_X_CHECKED_MAX), (0.01, 0.9))
         for i in range(1, 91):
             x = i / 100.0
             with self.subTest(x=x):
@@ -181,6 +209,52 @@ class GillilandTest(unittest.TestCase):
         for x in (-0.1, 1.1):
             with self.assertRaises(ValueError):
                 molokanov_y(x)
+
+
+class StageCountTest(unittest.TestCase):
+    """The shortcut against a stage-by-stage count, and the warning where the two part."""
+
+    def compare(self, factor):
+        r = binary(1.0, reflux_factor=factor)
+        return r, count_stages(factor * 1.94)
+
+    def test_agrees_without_a_warning_in_the_checked_range(self):
+        for factor, counted in ((1.5, 23), (1.05, 37)):
+            with self.subTest(reflux_factor=factor):
+                r, n = self.compare(factor)
+                self.assertEqual(n, counted)
+                self.assertAlmostEqual(r.stages, n, delta=2.0)
+                self.assertEqual(r.warnings, ())
+
+    def test_far_off_with_a_warning_at_1_001_times_the_minimum(self):
+        r, n = self.compare(1.001)
+        self.assertEqual(n, 60)
+        self.assertGreater(r.stages, 5.0 * n)
+        self.assertAlmostEqual(r.gilliland_x, 0.00194 / 2.94194, delta=TOL)
+        (warning,) = r.warnings
+        self.assertIn("too close to R_min", warning)
+        self.assertIn("below 0.01", warning)
+
+
+class WarningRangeTest(unittest.TestCase):
+    @staticmethod
+    def at(x):
+        return binary(1.0, reflux_ratio=(1.94 + x) / (1.0 - x))  # X = (R - R_min) / (R + 1) solved for R
+
+    def test_limits(self):
+        for x, words in ((0.0099, "below 0.01"), (0.0101, None), (0.899, None), (0.901, "above 0.9")):
+            with self.subTest(x=x):
+                r = self.at(x)
+                self.assertAlmostEqual(r.gilliland_x, x, delta=TOL)
+                self.assertEqual(len(r.warnings), 0 if words is None else 1)
+                if words:
+                    self.assertIn(words, r.warnings[0])
+
+    def test_benzene_toluene_cumene_at_1_05_times_the_minimum(self):
+        r = wankat(reflux_ratio=None, reflux_factor=1.05)
+        self.assertAlmostEqual(r.gilliland_x, 0.0196, delta=5e-5)  # 0.05 * 0.6663 / 1.6996
+        self.assertAlmostEqual(r.stages, 15.0, delta=0.05)
+        self.assertEqual(r.warnings, ())
 
 
 class FenskeTest(unittest.TestCase):

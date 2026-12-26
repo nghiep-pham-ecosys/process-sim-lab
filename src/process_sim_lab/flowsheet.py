@@ -78,6 +78,9 @@ Sizing runs once, on the converged streams, and is reported per unit (UnitResult
     shortcut_column  minimum_stages, stages, minimum_reflux and reflux_ratio (process_sim_lab.units.shortcut_column)
     mixer, splitter  nothing to size: empty
 
+A unit whose model warns about its result (a shortcut_column outside the checked range of the Gilliland fit) carries the
+texts in UnitResult.warnings.
+
 A unit that cannot be sized (a flash with no vapour, an exchanger with no duty or a temperature cross) fails the solve
 with a ValueError that names it.
 
@@ -655,6 +658,7 @@ class UnitResult:
         generation: net generation by reaction, mol/s by component; empty for a unit without reaction.
         sizing: equipment size by field name, SI units (SIZING_FIELDS lists the fields of each type); empty for a unit
             with nothing to size.
+        warnings: texts from the unit model about a result outside its checked range; usually empty.
     """
 
     type: str
@@ -662,6 +666,7 @@ class UnitResult:
     outlets: tuple[str, ...]
     generation: dict[str, float]
     sizing: dict[str, float] = field(default_factory=dict)
+    warnings: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -749,6 +754,7 @@ class FlowsheetResult:
                     "outlets": list(u.outlets),
                     "generation": dict(u.generation),
                     "sizing": dict(u.sizing),
+                    **({"warnings": list(u.warnings)} if u.warnings else {}),
                 }
                 for name, u in self.units.items()
             },
@@ -828,7 +834,7 @@ def _run_pass(
 def _size_units(
     fs: Flowsheet, results: dict[str, UnitResult], runs: Mapping[str, _UnitRun]
 ) -> dict[str, UnitResult]:
-    """Add the sizing of every unit, from the streams and model results of the last pass."""
+    """Add the sizing and the model warnings of every unit, from the streams and model results of the last pass."""
     by_name = {u.name: u for u in fs.units}
     sized: dict[str, UnitResult] = {}
     for name, result in results.items():
@@ -837,7 +843,7 @@ def _size_units(
             sizing = UNIT_TYPES[u.type].sizer(u, run.inlets, run.outlets, run.model)
         except (ValueError, TypeError) as exc:  # a TypeError here is a sizing param of the wrong type
             raise ValueError(f"unit {u.name!r} ({u.type}) cannot be sized: {exc}") from exc
-        sized[name] = replace(result, sizing=sizing)
+        sized[name] = replace(result, sizing=sizing, warnings=getattr(run.model, "warnings", ()))
     return sized
 
 

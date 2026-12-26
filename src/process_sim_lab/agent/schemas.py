@@ -469,7 +469,9 @@ TOOL_SCHEMAS: dict[str, dict[str, Any]] = {
         "relative volatilities: Fenske minimum stages and non-key split at total reflux, Underwood minimum reflux "
         "(adjacent keys only), Gilliland actual stages (Molokanov equation). Give reflux_ratio or reflux_factor, not "
         "both. Stage counts include the partial reboiler and are not rounded. The products carry the feed temperature "
-        "and pressure; the method does not compute them.",
+        "and pressure; the method does not compute them. The result has a list warnings: it is not empty when the "
+        "Gilliland X = (R - R_min) / (R + 1) is outside 0.01 to 0.9, the range the correlation is checked for; with R "
+        "very close to R_min the stage count is then far too high.",
         {
             "feed": _stream("inlet stream, total flow > 0; must contain both keys"),
             **_column_params(),

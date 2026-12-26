@@ -32,6 +32,23 @@ them, so the Underwood equation has exactly one root between α_HK and α_LK, fo
 Assumptions: constant relative volatilities and constant molar overflow; the distillate composition in the Underwood
 sum is the Fenske (total-reflux) distribution; non-keys follow Fenske. The method gives no temperatures or pressures.
 
+## Limit: close to minimum reflux
+
+The Molokanov equation is checked for X from 0.01 to 0.9, against a second fit of the same chart. Outside that range
+the column is still computed, but the result carries a text in `warnings`. Too close to R_min the stage count is far
+too high. For a binary with α = 2, a saturated liquid feed of 50 % light key and 99 % recovery of both keys, against a
+stage-by-stage (McCabe–Thiele) count:
+
+| R / R_min | X | Shortcut N | Counted stages | Warning |
+|---|---|---|---|---|
+| 1.5 | 0.248 | 23.6 | 23 | no |
+| 1.05 | 0.0319 | 38.0 | 37 | no |
+| 1.01 | 0.00656 | 57.7 | 47 | yes |
+| 1.001 | 0.00066 | 541.7 | 60 | yes |
+
+The limit is on X, not on R / R_min: the same factor gives another X in another column. No warning means only that X
+is in the checked range; the method stays a shortcut.
+
 ## Example
 
 Wankat, Examples 7-1 and 7-2: a saturated vapour feed (q = 0) of 40 % benzene, 30 % toluene and 30 % cumene,
@@ -57,8 +74,9 @@ assert abs(r.minimum_reflux - 0.6663) < 0.001 * 0.6663
 - Flowsheet unit type `shortcut_column`, one inlet and two outlets (distillate, then bottoms). Params:
   `relative_volatilities`, `light_key`, `heavy_key`, `light_key_recovery`, `heavy_key_recovery`, optional `q`, and
   `reflux_ratio` or `reflux_factor` (not both). Sizing: `minimum_stages`, `stages`, `minimum_reflux` and
-  `reflux_ratio`.
-- Agent tool `shortcut_column` (see [Agent layer and MCP](../agent.md)).
+  `reflux_ratio`. The unit result has `warnings` only when there is one.
+- Agent tool `shortcut_column` (see [Agent layer and MCP](../agent.md)). Its result always has the list `warnings`,
+  empty when there is nothing to warn about.
 
 ## Sources
 
