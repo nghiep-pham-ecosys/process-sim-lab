@@ -28,6 +28,9 @@ unit type (``process_sim_lab.flowsheet.SIZING_FIELDS``; the models are in that m
     shortcut_column  minimum_stages, stages, minimum_reflux, reflux_ratio (dimensionless)
     mixer, splitter  {}
 
+A unit also carries "warnings", a list of texts, when its model gives a result outside its checked range (a
+shortcut_column too close to minimum reflux); without a warning the key is absent.
+
 A schema keyword cannot say that a name refers to another part of the document, so ``check_result`` adds these
 checks after the schema passes:
 
@@ -140,6 +143,10 @@ _UNIT = _object(
         },
     },
 )
+
+# Optional: only a unit whose model warns carries it, so it is not in "required".
+_UNIT["properties"]["warnings"] = _names("why the numbers of this unit are not reliable, one text per reason; absent "
+                                         "when there is no warning", min_items=1)
 
 RESULT_SCHEMA: dict[str, Any] = {
     "$schema": DRAFT,

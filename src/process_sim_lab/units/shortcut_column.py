@@ -24,6 +24,11 @@ With adjacent keys (no component has a volatility between alpha_HK and alpha_LK)
 on (alpha_HK, alpha_LK) from -inf to +inf, so it has exactly one root there for every q; it is found by bisection.
 Keys with a component between them need one root per such component and are rejected here.
 
+Limit: the Molokanov fit is checked for X from 0.01 to 0.9 (GILLILAND_X_CHECKED_MIN and GILLILAND_X_CHECKED_MAX).
+Outside that range the result is still computed but carries a warning. Close to R_min the stage count is far too high:
+for a binary with alpha = 2 and 99 % recovery of both keys at R = 1.001 R_min (X = 0.00066) it gives 541.7 stages, a
+stage-by-stage count gives 60.
+
 Assumptions: constant relative volatilities and constant molar overflow; the distillate composition in the Underwood
 sum is the Fenske (total-reflux) distribution, the usual shortcut approximation; non-keys follow Fenske. The method
 gives no temperatures or pressures: the distillate and bottoms streams carry the feed temperature and pressure only
@@ -46,6 +51,10 @@ from dataclasses import dataclass
 
 from process_sim_lab.streams import Stream
 
+# The range of the Gilliland X in which tests/test_shortcut_column.py checks the Molokanov fit against a second fit.
+GILLILAND_X_CHECKED_MIN = 0.01
+GILLILAND_X_CHECKED_MAX = 0.9
+
 
 @dataclass(frozen=True)
 class ShortcutColumnResult:
@@ -62,6 +71,7 @@ class ShortcutColumnResult:
         gilliland_x: X = (R - R_min) / (R + 1).
         gilliland_y: Y = (N - N_min) / (N + 1) from the Molokanov equation.
         stages: N from Gilliland, equilibrium stages including the partial reboiler, not rounded.
+        warnings: one text per reason not to trust the numbers; empty when X is in the checked range of the fit.
     """
 
     distillate: Stream
@@ -74,6 +84,7 @@ class ShortcutColumnResult:
     gilliland_x: float
     gilliland_y: float
     stages: float
+    warnings: tuple[str, ...] = ()
 
 
 def fenske_minimum_stages(
@@ -107,6 +118,21 @@ def molokanov_y(x: float) -> float:
     if x == 0.0:
         return 1.0
     return 1.0 - math.exp((1.0 + 54.4 * x) / (11.0 + 117.2 * x) * (x - 1.0) / math.sqrt(x))
+
+
+def _gilliland_warnings(x: float, r: float, r_min: float) -> tuple[str, ...]:
+    """A warning when X is outside the range in which the Molokanov fit is checked, else nothing."""
+    if x < GILLILAND_X_CHECKED_MIN:
+        return (
+            f"Gilliland X = {x:.3g} is below {GILLILAND_X_CHECKED_MIN:g}, the lowest value the stage correlation "
+            f"is checked at: R = {r:.6g} is too close to R_min = {r_min:.6g}, and stages can be far too high",
+        )
+    if x > GILLILAND_X_CHECKED_MAX:
+        return (
+            f"Gilliland X = {x:.3g} is above {GILLILAND_X_CHECKED_MAX:g}, the highest value the stage correlation "
+            f"is checked at: R = {r:.6g} is far above R_min = {r_min:.6g}, and stages is not checked there",
+        )
+    return ()
 
 
 def _distillate_fraction(log_ratio: float) -> float:
@@ -143,7 +169,8 @@ def shortcut_column(
         reflux_factor: R / R_min, > 1.
 
     Returns:
-        ShortcutColumnResult with the product split, N_min, theta, R_min, R, the Gilliland X and Y, and N.
+        ShortcutColumnResult with the product split, N_min, theta, R_min, R, the Gilliland X and Y, N, and a
+        warning when X is outside the range the Gilliland fit is checked for.
     """
     if (reflux_ratio is None) == (reflux_factor is None):
         raise ValueError("give exactly one of reflux_ratio and reflux_factor")
@@ -230,4 +257,5 @@ def shortcut_column(
         gilliland_x=x,
         gilliland_y=y,
         stages=n,
+        warnings=_gilliland_warnings(x, r, r_min),
     )

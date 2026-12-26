@@ -196,6 +196,16 @@ class StructuredErrorTest(unittest.TestCase):
         self.assertAlmostEqual(r["minimum_reflux"], 0.6663, delta=0.00067)
         self.assertAlmostEqual(r["distillate"]["flows"]["toluene"], 28.5, delta=1e-9)
         self.assertGreater(r["stages"], r["minimum_stages"])
+        self.assertEqual(r["warnings"], [])
+
+    def test_shortcut_column_warns_close_to_minimum_reflux(self):
+        args = example("shortcut_column")
+        del args["reflux_ratio"]
+        args["reflux_factor"] = 1.001
+        out = run_tool("shortcut_column", args)
+        self.assertTrue(out["ok"], out)
+        (warning,) = json.loads(json.dumps(out, allow_nan=False))["result"]["warnings"]
+        self.assertIn("too close to R_min", warning)
 
     def test_convergence_error(self):
         out = run_tool("solve_flowsheet", linear_loop(method="direct", max_iter=2))

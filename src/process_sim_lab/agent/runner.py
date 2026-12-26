@@ -18,6 +18,9 @@ Error types:
 
 Any other exception is a bug in the library and is raised, not hidden in an error result.
 
+A successful result can still carry warnings: "warnings" of shortcut_column is a list of texts, empty when there is
+nothing to warn about; in solve_flowsheet a unit has "warnings" only when its model gives one.
+
 Results use SI units (mol/s, K, Pa, m, m2, m3, s, W, kg/m3, m3/s, m/s), like the library; the sizing fields of
 solve_flowsheet and their units are listed in process_sim_lab.flowsheet_json.
 """
@@ -123,6 +126,7 @@ def _shortcut_column(a: Mapping[str, Any]) -> dict[str, Any]:
         "gilliland_x": r.gilliland_x,
         "gilliland_y": r.gilliland_y,
         "stages": r.stages,
+        "warnings": list(r.warnings),
     }
 
 
