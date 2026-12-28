@@ -13,7 +13,63 @@ The plan and the 4-week roadmap: [`docs/spec.md`](docs/spec.md).
 
 ## Status
 
-Week 1: package skeleton, `Stream`, and an isothermal CSTR for a first-order reaction A → B.
+The four weeks of the roadmap are built, except one item listed under "Not done". This is a study project: use it to
+learn and to check hand calculations, not to design a plant.
+
+### What works
+
+| Part | What it does | Checked by |
+|---|---|---|
+| Units | isothermal CSTR and PFR (first order, A → B), mixer, splitter, isothermal flash drum (Rachford–Rice), counter-current heat exchanger (LMTD) | `tests/test_<unit>.py`, against hand calculations |
+| Shortcut distillation | Fenske, Underwood and Gilliland: minimum stages, minimum reflux, actual stages | `tests/test_shortcut_column.py`, against Wankat, *Separation Process Engineering*, Examples 7-1 and 7-2 |
+| Vapour pressure | Antoine equation for benzene, toluene and ethylbenzene (NIST constants) | `tests/test_antoine.py`, against NIST boiling points |
+| Flowsheet | units connected in a JSON file; recycle loops converged by direct substitution or Wegstein | `tests/test_flowsheet.py`, against a case solved by hand |
+| Sizing export | sizes of reactors, flash drum, exchanger and column in the result JSON, which has its own schema | `tests/test_flash_drum_sizing.py`, `tests/test_flowsheet_json.py` |
+| Tool runner | 10 tools with JSON schemas; a bad call returns a structured error | `tests/test_schemas.py`, `tests/test_runner.py` |
+| Evaluation cases | 25 fixed tool calls with expected results; all 25 pass | `python3 -m process_sim_lab.agent.evaluate` |
+| MCP server | the same 10 tools for any MCP client, over stdio | `tests/test_mcp_server.py` |
+| Demo app | the recycle flowsheet in a local web form | `tests/test_demo.py` |
+| Docs site | one page per unit, with runnable examples | `tests/test_docs.py` and a strict build |
+
+### Version
+
+The released version is [v0.1.0](https://github.com/nghiep-pham-ecosys/process-sim-lab/releases/tag/v0.1.0)
+(2026-11-25), a GitHub release. It has every part in the table. `main` is ahead of it and still carries the version
+number 0.1.0. Since the release:
+
+- `shortcut_column` returns `warnings` when the stage correlation is used outside its checked range;
+- `run_tool` returns a structured error, not an exception or an infinity, when a number overflows;
+- every physical constant now names its source and access date.
+
+### Known limits
+
+- **Reactors:** one irreversible first-order reaction A → B, isothermal, constant volumetric flow.
+- **Flash drum:** you give the K-values, and they do not depend on composition. The library does not compute them from
+  the Antoine data.
+- **Energy:** the only energy balance is the sensible-heat duty of a heat exchanger in a flowsheet, with constant heat
+  capacities and no phase change. A mixer of streams at different temperatures needs the outlet temperature from you.
+- **Pressure:** no unit computes a pressure drop.
+- **Shortcut column:** constant relative volatilities and adjacent keys only; no temperatures or pressures. Close to
+  minimum reflux the stage count is far too high, and the result then carries a warning
+  ([details](docs/units/shortcut_column.md#limit-close-to-minimum-reflux)).
+- **Antoine:** three components, each only inside its fitted temperature range. Outside it, the call is an error.
+- **Flowsheet:** you name the tear streams; the solver does not choose them.
+- **Evaluation:** the cases check the tools, not a language model. No model has been scored with them here.
+- **CI:** the main test job runs without the optional extras, so it skips the MCP client and Gradio interface tests.
+
+### Not done
+
+- The package is not on PyPI. Install it from a clone (see [Run the tests](#run-the-tests)).
+- The roadmap asks for a recorded agent session that builds the example flowsheet. There is none in `docs/` yet.
+- No CAD script reads the sizing JSON yet.
+- Dynamic simulation, control loops and non-ideal thermodynamics are out of scope for now ([spec](docs/spec.md)).
+
+## Examples
+
+`tests/test_readme.py` runs every Python block on this page. Where a block has an `assert`, it is the hand-check from
+the unit's own test.
+
+CSTR, an isothermal stirred tank with a first-order reaction A → B:
 
 ```python
 from process_sim_lab import Stream
@@ -24,9 +80,6 @@ r = isothermal_cstr_first_order(feed, reactant="A", product="B",
                                 rate_constant=0.01, volume=2.0, volumetric_flow=0.004)
 print(r.conversion)   # 0.8333... = k*tau / (1 + k*tau), tau = 500 s
 ```
-
-Week 2: unit library (PFR, mixer, splitter, isothermal flash drum, LMTD heat exchanger) and Antoine vapour pressure.
-Each example below is run by `tests/test_readme.py`, and its `assert` is the hand-check from the unit's own test.
 
 PFR, same feed and kinetics form as the CSTR. With k·τ = ln 2 the conversion is 1 − exp(−ln 2) = 1/2
 (`tests/test_pfr.py`):
@@ -101,8 +154,8 @@ assert abs(vapour_pressure("benzene", 300.0) - 13_799.0) < 1.0
 assert abs(saturation_temperature("benzene", 101_325.0) - 353.3) < 0.1
 ```
 
-Week 3: a flowsheet defined in JSON, solved unit by unit, with a recycle loop converged by tearing a stream
-(successive substitution or Wegstein). The example in
+A flowsheet defined in JSON, solved unit by unit, with a recycle loop converged by tearing a stream (direct
+substitution or Wegstein). The example in
 [`examples/reactor_flash_recycle.json`](examples/reactor_flash_recycle.json) is a CSTR, a flash drum and a purged
 vapour recycle:
 
@@ -145,7 +198,7 @@ The hand derivation, the direct-substitution and Wegstein runs side by side, the
 
 ## Agent layer
 
-Week 4: every operation is a tool with a JSON schema, so an agent can call the library through tool calls.
+Every operation is a tool with a JSON schema, so an agent can call the library through tool calls.
 
 | Tool | Operation |
 |---|---|
@@ -155,7 +208,7 @@ Week 4: every operation is a tool with a JSON schema, so an agent can call the l
 | `shortcut_column` | distillation column by Fenske–Underwood–Gilliland: minimum stages, minimum reflux, actual stages |
 | `heat_exchanger_area` | counter-current exchanger area from the duty and the LMTD |
 | `antoine_vapour_pressure`, `antoine_saturation_temperature` | pure-component Antoine equation (NIST constants) |
-| `solve_flowsheet` | a flowsheet in the week-3 JSON form, recycle included; returns the streams and each unit's sizing |
+| `solve_flowsheet` | a flowsheet in the JSON form above, recycle included; returns the streams and each unit's sizing |
 
 The schemas live in [`src/process_sim_lab/agent/schemas.py`](src/process_sim_lab/agent/schemas.py) (JSON Schema
 draft 2020-12, plain dicts, SI units in every description, one example input each). `tool_definitions()` returns
@@ -196,7 +249,7 @@ tolerance. No LLM is called:
 | Cases | Cover |
 |---|---|
 | 01–09 | one call per unit tool: reactors, mixer, splitter, flash, exchanger area, Antoine |
-| 10, 12–15 | recycle: the week-3 flowsheet by Wegstein and by direct substitution, torn at the reactor outlet; a linear loop with purge 1/5 and 1/10 |
+| 10, 12–15 | recycle: the example flowsheet by Wegstein and by direct substitution, torn at the reactor outlet; a linear loop with purge 1/5 and 1/10 |
 | 11, 16–18 | distillation: the Wankat column (q = 0, R given); a binary column with q = 1 and q = 0 and `reflux_factor`, alone and as a flowsheet unit |
 | 10, 15, 18–20 | sizing outputs: reactor, flash drum (every field), column, cooler and heater |
 | 21–25 | error paths: `unknown_tool`, `invalid_input`, `model_error` (temperature cross, reflux given twice), `convergence_error` |
@@ -210,9 +263,6 @@ instead of the result, so an agent's recovery from a bad call can be graded the 
 
 The default case folder is the repository's `evals/cases`, which an editable install (`pip install -e .`) finds. Pass
 `--cases DIR` otherwise.
-
-After week 4: a shortcut distillation column (Fenske, Underwood, Gilliland) as the tool `shortcut_column`, checked
-against a textbook example (Wankat, Separation Process Engineering, Examples 7-1 and 7-2).
 
 ## Use from an MCP client
 
@@ -248,11 +298,11 @@ The install also adds a console script, `process-sim-lab-mcp`, which can be the 
 returns the runner's JSON twice: as `structuredContent` and as one text block. A bad call sets `isError` and carries
 the runner's error (`invalid_input`, `model_error`, `convergence_error`), so the model can correct it; an unknown tool
 name is a JSON-RPC error (-32602) that lists the known tools. `tests/test_mcp_server.py` connects a client through the
-SDK, in process and over stdio, and builds the week-3 flowsheet with `solve_flowsheet`.
+SDK, in process and over stdio, and builds the example flowsheet with `solve_flowsheet`.
 
 ## Try it without code
 
-A local web demo solves the week-3 flowsheet from a form: change the feed, the kinetics, the K-values, the drum sizing
+A local web demo solves the example flowsheet from a form: change the feed, the kinetics, the K-values, the drum sizing
 data, the purge fraction or the tear update rule, and read the streams, the sizing and the convergence. It needs
 Gradio (Apache-2.0), an optional extra, and runs on your machine only (127.0.0.1, no share link, analytics off):
 

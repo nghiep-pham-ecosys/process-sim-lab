@@ -20,7 +20,8 @@ Three things this lab wants to show:
 
 In scope:
 
-- Steady-state unit operations: reactors (CSTR, PFR), flash drum, mixer, splitter, heat exchanger.
+- Steady-state unit operations: reactors (CSTR, PFR), flash drum, mixer, splitter, heat exchanger, shortcut
+  distillation column.
 - Simple physical property models with cited data (Antoine vapour pressure, ideal mixtures first).
 - Sequential-modular flowsheet solving, including one recycle loop.
 - Equipment sizing outputs: vessel volume and dimensions, heat-exchanger area.
@@ -53,6 +54,9 @@ Out of scope for the first 4 weeks:
 | 3 | Flowsheet: connect units, solve in sequence, one recycle loop (successive substitution, then Wegstein); sizing outputs exported as JSON | a reactor–separator–recycle example converges and its JSON validates against a schema |
 | 4 | Agent layer: JSON schemas for every operation, a tool runner, 25 evaluation cases with expected results; a worked example in the README | the runner passes all 25 cases; an agent session that builds the week-3 flowsheet is recorded in `docs/` |
 
+Status on 2026-12-28: every deliverable is on `main`. One "done when" is open: no agent session is recorded in `docs/`
+yet (week 4). The shortcut distillation column, the MCP server, the demo and the docs site are extra to the roadmap.
+
 ## 5. Layout
 
 ```
@@ -80,6 +84,7 @@ docs/                     the docs site (MkDocs), one page per unit:
   flowsheet-worked-example.md   the week-3 example by hand and with the library: solve, size, check the JSON
 mkdocs.yml                site config and nav; mkdocs_hooks.py points links that leave docs/ to the file on GitHub
 .github/workflows/        ci.yml (tests, gitleaks), pr-title.yml, pages.yml (mkdocs build --strict, deploy to Pages)
+                          release.yml (published GitHub release: build, check, upload to PyPI by trusted publishing)
 ```
 
 ## 6. How work is checked
