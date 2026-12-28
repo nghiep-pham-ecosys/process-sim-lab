@@ -82,6 +82,7 @@ class ToolListingTest(unittest.TestCase):
                          "sys.exit(main([]))")
         self.assertEqual(out.returncode, 2)
         self.assertIn("pip install -e '.[mcp]'", out.stderr)
+        self.assertIn("pip install 'process-sim-lab[mcp]'", out.stderr)
 
     def test_main_rejects_arguments(self):
         err = io.StringIO()

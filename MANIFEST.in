@@ -1,0 +1,4 @@
+# The sdist holds what is needed to build the package. The tests need files that are not in it (docs/, examples/,
+# evals/), so they stay in the repository; setuptools would add tests/test_*.py without this line.
+include CHANGELOG.md
+prune tests

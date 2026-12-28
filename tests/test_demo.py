@@ -177,6 +177,7 @@ class WithoutGradioTest(unittest.TestCase):
                               "sys.exit(d.main([]))")
         self.assertEqual(out.returncode, 2)
         self.assertIn("pip install -e '.[demo]'", out.stderr)
+        self.assertIn("pip install 'process-sim-lab[demo]'", out.stderr)
 
     def test_core_library_does_not_import_gradio(self):
         out = self.run_python("import sys, process_sim_lab, process_sim_lab.flowsheet, process_sim_lab.agent.runner; "

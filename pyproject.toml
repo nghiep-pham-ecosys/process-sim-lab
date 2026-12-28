@@ -1,15 +1,43 @@
 [build-system]
-requires = ["setuptools>=69"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "process-sim-lab"
-version = "0.1.0"
+dynamic = ["version"]
 description = "Chemical process and equipment simulation, built step by step with agentic AI in mind"
 readme = "README.md"
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Nghiep Pham" }]
 requires-python = ">=3.12"
+keywords = [
+    "chemical-engineering",
+    "process-simulation",
+    "flowsheet",
+    "distillation",
+    "reactor",
+    "vapour-pressure",
+    "llm-tools",
+    "mcp",
+]
+# Only what CI tests: Python 3.12. No licence classifier: the SPDX expression above replaces it.
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Education",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Chemistry",
+]
 dependencies = []
+
+[project.urls]
+Documentation = "https://nghiep-pham-ecosys.github.io/process-sim-lab/"
+Source = "https://github.com/nghiep-pham-ecosys/process-sim-lab"
+Issues = "https://github.com/nghiep-pham-ecosys/process-sim-lab/issues"
+Changelog = "https://github.com/nghiep-pham-ecosys/process-sim-lab/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 # The MCP server (process_sim_lab.mcp_server). Official MCP Python SDK, MIT licence; the 2.x API is used.
@@ -22,6 +50,9 @@ docs = ["mkdocs>=1.6,<2"]
 [project.scripts]
 process-sim-lab-mcp = "process_sim_lab.mcp_server:main"
 process-sim-lab-demo = "process_sim_lab.demo:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "process_sim_lab.__version__" }
 
 [tool.setuptools.packages.find]
 where = ["src"]

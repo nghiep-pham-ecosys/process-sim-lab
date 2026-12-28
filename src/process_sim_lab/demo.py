@@ -37,7 +37,10 @@ if TYPE_CHECKING:
 
 HOST = "127.0.0.1"
 DEFAULT_PORT = 7860
-INSTALL_HINT = "the demo needs Gradio: python3 -m pip install -e '.[demo]'"
+INSTALL_HINT = (
+    "the demo needs Gradio: python3 -m pip install 'process-sim-lab[demo]', "
+    "or in a clone of the repository: python3 -m pip install -e '.[demo]'"
+)
 
 # The values of examples/reactor_flash_recycle.json (tests/test_demo.py checks that week3_spec() equals that file).
 DEFAULTS: dict[str, Any] = {

@@ -82,6 +82,8 @@ docs/                     the docs site (MkDocs), one page per unit:
   antoine.md, flowsheet.md, agent.md, demo.md   Antoine data, the flowsheet solver, agent layer and MCP, the demo
   spec.md                 this file
   flowsheet-worked-example.md   the week-3 example by hand and with the library: solve, size, check the JSON
+CHANGELOG.md              what changed per version, breaking changes first
+MANIFEST.in               what the source distribution holds besides the package
 mkdocs.yml                site config and nav; mkdocs_hooks.py points links that leave docs/ to the file on GitHub
 .github/workflows/        ci.yml (tests, gitleaks), pr-title.yml, pages.yml (mkdocs build --strict, deploy to Pages)
                           release.yml (published GitHub release: build, check, upload to PyPI by trusted publishing)
