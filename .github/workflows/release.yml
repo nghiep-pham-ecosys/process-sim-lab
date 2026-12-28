@@ -1,5 +1,5 @@
 # Publish to PyPI through trusted publishing (OIDC): no API token is stored anywhere.
-# Runs only when a GitHub release is published. The tag must be "v" + the version in pyproject.toml.
+# Runs only when a GitHub release is published. The tag must be "v" + __version__ in src/process_sim_lab/__init__.py.
 # Needs, once: a trusted publisher on PyPI (this repository, workflow release.yml, environment pypi) and a GitHub
 # environment named pypi. https://docs.pypi.org/trusted-publishers/
 # Actions pinned by commit SHA, as in ci.yml.

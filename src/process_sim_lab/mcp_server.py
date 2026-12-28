@@ -46,7 +46,10 @@ INSTRUCTIONS = (
     "streams and each unit's sizing. A failed call returns is_error with the runner's error type "
     "(invalid_input with the path of each bad field, model_error or convergence_error)."
 )
-INSTALL_HINT = "the MCP server needs the MCP Python SDK: python3 -m pip install -e '.[mcp]'"
+INSTALL_HINT = (
+    "the MCP server needs the MCP Python SDK: python3 -m pip install 'process-sim-lab[mcp]', "
+    "or in a clone of the repository: python3 -m pip install -e '.[mcp]'"
+)
 INVALID_PARAMS = -32602  # JSON-RPC 2.0 "Invalid params"
 
 

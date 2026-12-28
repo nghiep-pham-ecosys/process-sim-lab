@@ -9,7 +9,7 @@ A small lab for chemical process and equipment simulation, built step by step wi
 - **Agent-ready:** every operation has a JSON schema, so an LLM agent can build and run a flowsheet through tool
   calls and be checked against fixed cases.
 
-The plan and the 4-week roadmap: [`docs/spec.md`](docs/spec.md).
+The plan and the 4-week roadmap: [`docs/spec.md`](https://github.com/nghiep-pham-ecosys/process-sim-lab/blob/main/docs/spec.md).
 
 ## Status
 
@@ -34,12 +34,8 @@ learn and to check hand calculations, not to design a plant.
 ### Version
 
 The released version is [v0.1.0](https://github.com/nghiep-pham-ecosys/process-sim-lab/releases/tag/v0.1.0)
-(2026-11-25), a GitHub release. It has every part in the table. `main` is ahead of it and still carries the version
-number 0.1.0. Since the release:
-
-- `shortcut_column` returns `warnings` when the stage correlation is used outside its checked range;
-- `run_tool` returns a structured error, not an exception or an infinity, when a number overflows;
-- every physical constant now names its source and access date.
+(2026-11-25), a GitHub release. It has every part in the table. The code on `main` is version 0.2.0, which is not
+released yet. [`CHANGELOG.md`](https://github.com/nghiep-pham-ecosys/process-sim-lab/blob/main/CHANGELOG.md) lists what changed and what can break code written for 0.1.0.
 
 ### Known limits
 
@@ -51,7 +47,7 @@ number 0.1.0. Since the release:
 - **Pressure:** no unit computes a pressure drop.
 - **Shortcut column:** constant relative volatilities and adjacent keys only; no temperatures or pressures. Close to
   minimum reflux the stage count is far too high, and the result then carries a warning
-  ([details](docs/units/shortcut_column.md#limit-close-to-minimum-reflux)).
+  ([details](https://github.com/nghiep-pham-ecosys/process-sim-lab/blob/main/docs/units/shortcut_column.md#limit-close-to-minimum-reflux)).
 - **Antoine:** three components, each only inside its fitted temperature range. Outside it, the call is an error.
 - **Flowsheet:** you name the tear streams; the solver does not choose them.
 - **Evaluation:** the cases check the tools, not a language model. No model has been scored with them here.
@@ -59,10 +55,29 @@ number 0.1.0. Since the release:
 
 ### Not done
 
-- The package is not on PyPI. Install it from a clone (see [Run the tests](#run-the-tests)).
+- The package is not on PyPI. Install it from GitHub (see [Install](#install)).
 - The roadmap asks for a recorded agent session that builds the example flowsheet. There is none in `docs/` yet.
 - No CAD script reads the sizing JSON yet.
-- Dynamic simulation, control loops and non-ideal thermodynamics are out of scope for now ([spec](docs/spec.md)).
+- Dynamic simulation, control loops and non-ideal thermodynamics are out of scope for now ([spec](https://github.com/nghiep-pham-ecosys/process-sim-lab/blob/main/docs/spec.md)).
+
+## Install
+
+Python 3.12 or later; the library itself needs no other package. The package is not on PyPI yet. Install it from a
+clone:
+
+```bash
+git clone https://github.com/nghiep-pham-ecosys/process-sim-lab.git
+python3 -m pip install -e ./process-sim-lab
+```
+
+or install the released version without a clone:
+
+```bash
+python3 -m pip install "process-sim-lab @ git+https://github.com/nghiep-pham-ecosys/process-sim-lab@v0.1.0"
+```
+
+The commands on this page that name `examples/`, `evals/`, `docs/` or `tests/`, or install with `-e .`, run in the
+root of a clone: those folders are not part of the installed package.
 
 ## Examples
 
@@ -156,7 +171,7 @@ assert abs(saturation_temperature("benzene", 101_325.0) - 353.3) < 0.1
 
 A flowsheet defined in JSON, solved unit by unit, with a recycle loop converged by tearing a stream (direct
 substitution or Wegstein). The example in
-[`examples/reactor_flash_recycle.json`](examples/reactor_flash_recycle.json) is a CSTR, a flash drum and a purged
+[`examples/reactor_flash_recycle.json`](https://github.com/nghiep-pham-ecosys/process-sim-lab/blob/main/examples/reactor_flash_recycle.json) is a CSTR, a flash drum and a purged
 vapour recycle:
 
 ```python
@@ -169,16 +184,16 @@ print(r.overall_balance())               # feeds + generation - products, about 
 ```
 
 The JSON format is described in the docstring of
-[`src/process_sim_lab/flowsheet.py`](src/process_sim_lab/flowsheet.py). Unknown keys are rejected, a loop with no
+[`src/process_sim_lab/flowsheet.py`](https://github.com/nghiep-pham-ecosys/process-sim-lab/blob/main/src/process_sim_lab/flowsheet.py). Unknown keys are rejected, a loop with no
 tear stream is rejected with the units that form it, and a loop that does not converge raises `ConvergenceError`.
 A tear stream without an `initial` guess starts at zero flow. Tearing `recycle` works that way, but a tear upstream
 of the flash (`reactor-in` or `reactor-out` in the example) needs an `initial` guess in `tear`, or the first pass
 fails because the flash gets an empty feed.
 
 The result is written as one JSON object, and `RESULT_SCHEMA` in
-[`src/process_sim_lab/flowsheet_json.py`](src/process_sim_lab/flowsheet_json.py) (JSON Schema draft 2020-12)
+[`src/process_sim_lab/flowsheet_json.py`](https://github.com/nghiep-pham-ecosys/process-sim-lab/blob/main/src/process_sim_lab/flowsheet_json.py) (JSON Schema draft 2020-12)
 describes it. The example's output is committed as
-[`examples/reactor_flash_recycle.result.json`](examples/reactor_flash_recycle.result.json):
+[`examples/reactor_flash_recycle.result.json`](https://github.com/nghiep-pham-ecosys/process-sim-lab/blob/main/examples/reactor_flash_recycle.result.json):
 
 ```bash
 python3 -m process_sim_lab.flowsheet_json solve examples/reactor_flash_recycle.json -o result.json
@@ -194,7 +209,7 @@ reflux. Mixers and splitters have nothing to size (`{}`). In the example, the dr
 H = 0.823 m.
 
 The hand derivation, the direct-substitution and Wegstein runs side by side, the sizing and the schema check are in
-[`docs/flowsheet-worked-example.md`](docs/flowsheet-worked-example.md).
+[`docs/flowsheet-worked-example.md`](https://github.com/nghiep-pham-ecosys/process-sim-lab/blob/main/docs/flowsheet-worked-example.md).
 
 ## Agent layer
 
@@ -210,7 +225,7 @@ Every operation is a tool with a JSON schema, so an agent can call the library t
 | `antoine_vapour_pressure`, `antoine_saturation_temperature` | pure-component Antoine equation (NIST constants) |
 | `solve_flowsheet` | a flowsheet in the JSON form above, recycle included; returns the streams and each unit's sizing |
 
-The schemas live in [`src/process_sim_lab/agent/schemas.py`](src/process_sim_lab/agent/schemas.py) (JSON Schema
+The schemas live in [`src/process_sim_lab/agent/schemas.py`](https://github.com/nghiep-pham-ecosys/process-sim-lab/blob/main/src/process_sim_lab/agent/schemas.py) (JSON Schema
 draft 2020-12, plain dicts, SI units in every description, one example input each). `tool_definitions()` returns
 them as `{"name", "description", "input_schema"}`. `run_tool(name, arguments)` checks the arguments against the
 schema, calls the operation and returns plain JSON. It never raises for a bad call.
@@ -242,7 +257,7 @@ assert bad["error"]["type"] == "invalid_input"
 #            "issues": [{"path": "$.overall_u", "message": "must be > 0, got -500.0"}]}}
 ```
 
-Twenty-five evaluation cases in [`evals/cases/`](evals/cases/) are fixed tool calls with expected results. The values
+Twenty-five evaluation cases in [`evals/cases/`](https://github.com/nghiep-pham-ecosys/process-sim-lab/tree/main/evals/cases) are fixed tool calls with expected results. The values
 and tolerances come from the hand-checked unit tests, NIST data and a textbook example; each case names its source and
 tolerance. No LLM is called:
 
@@ -318,7 +333,7 @@ python3 -m process_sim_lab.demo            # open http://127.0.0.1:7860 ; stop w
 One page per unit (equations, assumptions, a runnable example, the flowsheet params and the agent tool, the source),
 plus Antoine, the flowsheet, the agent layer and the demo:
 [nghiep-pham-ecosys.github.io/process-sim-lab](https://nghiep-pham-ecosys.github.io/process-sim-lab/). It is built
-from [`docs/`](docs/) and [`mkdocs.yml`](mkdocs.yml) by `.github/workflows/pages.yml` (`mkdocs build --strict`).
+from [`docs/`](https://github.com/nghiep-pham-ecosys/process-sim-lab/tree/main/docs) and [`mkdocs.yml`](https://github.com/nghiep-pham-ecosys/process-sim-lab/blob/main/mkdocs.yml) by `.github/workflows/pages.yml` (`mkdocs build --strict`).
 Locally, with the optional extra `docs` (MkDocs, BSD-2-Clause):
 
 ```bash
@@ -340,4 +355,4 @@ Gradio interface tests need the `demo` extra and the strict site build test need
 
 ## License
 
-MIT (see [`LICENSE`](LICENSE)).
+MIT (see [`LICENSE`](https://github.com/nghiep-pham-ecosys/process-sim-lab/blob/main/LICENSE)).
