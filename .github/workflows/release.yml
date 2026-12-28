@@ -1,0 +1,83 @@
+# Publish to PyPI through trusted publishing (OIDC): no API token is stored anywhere.
+# Runs only when a GitHub release is published. The tag must be "v" + the version in pyproject.toml.
+# Needs, once: a trusted publisher on PyPI (this repository, workflow release.yml, environment pypi) and a GitHub
+# environment named pypi. https://docs.pypi.org/trusted-publishers/
+# Actions pinned by commit SHA, as in ci.yml.
+name: release
+
+on:
+  release:
+    types: [published]
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.event.release.tag_name }}
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ github.event.release.tag_name }}
+
+jobs:
+  build:
+    name: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Build the sdist and the wheel
+        run: |
+          set -euo pipefail
+          python3 -m pip install --disable-pip-version-check build==1.6.1 twine==7.0.0
+          python3 -m build
+          python3 -m twine check --strict dist/*
+      - name: Run the tests on the source
+        run: PYTHONPATH=src python3 -m unittest discover -s tests -p 'test_*.py'
+      - name: Install the wheel in a fresh environment and run the evaluation cases with it
+        run: |
+          set -euo pipefail
+          python3 -m venv "${RUNNER_TEMP}/venv"
+          "${RUNNER_TEMP}/venv/bin/pip" install --disable-pip-version-check dist/*.whl
+          "${RUNNER_TEMP}/venv/bin/python" -c 'import importlib.metadata as m, process_sim_lab as p; print(p.__file__); assert "site-packages" in p.__file__; assert p.__version__ == m.version("process-sim-lab")'
+          "${RUNNER_TEMP}/venv/bin/python" -m process_sim_lab.agent.evaluate --cases evals/cases
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    name: publish
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      id-token: write # trusted publishing; this job runs no code from the repository
+    environment:
+      name: pypi
+      url: https://pypi.org/p/process-sim-lab
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist/
+      - name: The tag must equal the package version
+        run: |
+          set -euo pipefail
+          version="$(unzip -p dist/*.whl '*.dist-info/METADATA' | sed -n 's/^Version: //p' | head -n 1)"
+          echo "tag ${TAG}, package version ${version}"
+          if [ -z "${version}" ] || [ "${TAG}" != "v${version}" ]; then
+            echo "::error::the release tag ${TAG} is not v${version}, the version of the built package"
+            exit 1
+          fi
+          test -f "dist/process_sim_lab-${version}-py3-none-any.whl"
+          test -f "dist/process_sim_lab-${version}.tar.gz"
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
